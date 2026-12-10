@@ -1,0 +1,81 @@
+# LOUDAUTO for iPhone. Built on the Mac by scripts/mac.sh, which also builds the engine
+# (crates/loudauto-ios) and Soloist's dylib (tools/soloist-ios) and passes their folders in as
+# RUST_LIB_DIR and SOLOIST_OUT. DEVELOPMENT_TEAM comes from the environment, never this file.
+name: LOUDAUTO
+options:
+  bundleIdPrefix: to.skunk
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  LOUDAUTO:
+    type: application
+    platform: iOS
+    sources: [App, Engine, Kit, NowPlaying, Screens, Soloist, ../Shared]
+    dependencies:
+      - sdk: Security.framework
+      - sdk: SystemConfiguration.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: to.skunk.loudauto
+        PRODUCT_NAME: LOUDAUTO
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: App/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: LOUDAUTO
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Soloist plays as a Spotify Connect device on your network.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: Engine/Bridging.h
+        LIBRARY_SEARCH_PATHS: "$(inherited) $(RUST_LIB_DIR)"
+        OTHER_LDFLAGS: "$(inherited) -lloudauto_ios"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    postBuildScripts:
+      - name: Embed Soloist
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          src="${SOLOIST_OUT:?SOLOIST_OUT is the folder tools/soloist-ios/build.sh filled}"
+          dst="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH"
+          mkdir -p "$dst"
+          identity="${EXPANDED_CODE_SIGN_IDENTITY:--}"
+          for lib in libSoloistCore.dylib LAcs.dylib LAsec.dylib LAcfn.dylib LAat.dylib; do
+            cp -f "$src/$lib" "$dst/$lib"
+            codesign --force --sign "$identity" --timestamp=none "$dst/$lib"
+          done
+          cp -f "$src/soloist-version.txt" "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/soloist-version.txt"
+          # The Soloist API key, put there from 1Password by scripts/mac.sh (never the repo).
+          if [ -f "$src/soloist-key" ]; then
+            install -m 600 "$src/soloist-key" "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/soloist-key"
+          fi
+  LOUDAUTOTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+      # JSON the engine's serde writes (loudauto's crates/engine-ipc/fixtures, checked there by
+      # `protocol_fixtures_are_current`), for ProtoTests: a folder named fixtures in the bundle.
+      - path: ../../loudauto/crates/engine-ipc/fixtures
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: LOUDAUTO
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: to.skunk.loudauto.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/LOUDAUTO.app/LOUDAUTO"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  LOUDAUTO:
+    build:
+      targets:
+        LOUDAUTO: all
+        LOUDAUTOTests: [test]
+    test:
+      targets: [LOUDAUTOTests]

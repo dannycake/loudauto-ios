@@ -1,0 +1,3 @@
+[submodule "loudauto"]
+	path = loudauto
+	url = https://github.com/dannycake/loudauto.git

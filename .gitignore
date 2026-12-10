@@ -1,0 +1,12 @@
+target/
+ios/*/build/
+ios/*/*.xcodeproj/
+.DS_Store
+.codegraph/
+# Local build settings (team id, device and simulator ids, the Mac, the key's reference)
+scripts/local.env
+# Soloist binaries must never be committed or redistributed (Spotify's terms)
+soloist
+soloist_release_*
+# ...but a source directory named soloist/ is fine.
+!soloist/
