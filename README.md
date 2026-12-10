@@ -57,9 +57,9 @@ scripts/mac.sh test sim     # the tests, on the simulator
 ```
 
 `scripts/mac.sh` copies this checkout (the submodule included) to the Mac over `ssh`, downloads
-Soloist from Spotify there, builds the engine and the app, and installs it. Device installs go
-through a `macbook-run` helper on your `PATH` that runs a command on the Mac with its keychain
-unlocked for signing.
+Soloist from Spotify there, builds the engine and the app, and installs it. Signing for the
+iPhone needs the Mac's login keychain unlocked: log in on the Mac, or set `LOUDAUTO_MAC_RUN` to a
+helper of yours that unlocks it before running the command.
 
 ## First run
 

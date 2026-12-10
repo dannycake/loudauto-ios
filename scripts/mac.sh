@@ -18,6 +18,10 @@
 #                             key; unset: no key is read, and the Mac's previous one is reused
 #   LOUDAUTO_MAC_HOST         the Mac's ssh host (default macbook)
 #   LOUDAUTO_MAC_DIR          the folder in the Mac's home to build in (default loudauto-ios)
+#   LOUDAUTO_MAC_RUN          the command that runs a signed build on the Mac (default: ssh to
+#                             LOUDAUTO_MAC_HOST; signing then needs the Mac's login keychain
+#                             unlocked). A helper that unlocks it first takes the remote command
+#                             as its one argument and gets the host as MACBOOK_HOST.
 # The Soloist API key comes from 1Password at each build and goes only into the Mac's build
 # folders and the app.
 set -euo pipefail
@@ -29,8 +33,8 @@ HOST=${LOUDAUTO_MAC_HOST:-macbook}
 action=${1:?run, build or test}
 where=${2:?sim or device}
 case "$where" in
-    sim) platform=ios-sim; triple=aarch64-apple-ios-sim; out=out-sim; products=Debug-iphonesimulator ;;
-    device) platform=ios; triple=aarch64-apple-ios; out=out-ios; products=Debug-iphoneos ;;
+    sim) platform=ios-sim; triple=aarch64-apple-ios-sim; out="out-sim"; products=Debug-iphonesimulator ;;
+    device) platform=ios; triple=aarch64-apple-ios; out="out-ios"; products=Debug-iphoneos ;;
     *) echo "sim or device" >&2; exit 2 ;;
 esac
 
@@ -66,9 +70,13 @@ if [[ "$where" == sim ]]; then
 else
     destination="id=${LOUDAUTO_DEVICE:?}"
     signing="DEVELOPMENT_TEAM=${LOUDAUTO_TEAM:?} -allowProvisioningUpdates -allowProvisioningDeviceRegistration"
-    # macbook-run takes the command only (the host from MACBOOK_HOST), and unlocks the keychain
-    # for signing.
-    run=(env MACBOOK_HOST="$HOST" macbook-run)
+    # Signing needs the Mac's login keychain unlocked: plain ssh when it is, or a helper of your
+    # own (LOUDAUTO_MAC_RUN) that unlocks it first.
+    if [[ -n "${LOUDAUTO_MAC_RUN:-}" ]]; then
+        run=(env MACBOOK_HOST="$HOST" "$LOUDAUTO_MAC_RUN")
+    else
+        run=(ssh "$HOST")
+    fi
 fi
 
 "${run[@]}" "set -euo pipefail; cd \$HOME/$DIR/src; . \"\$HOME/.cargo/env\"
