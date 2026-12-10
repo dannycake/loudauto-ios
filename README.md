@@ -8,6 +8,12 @@ The app is SwiftUI. Playback is Spotify's own, through
 LOUDAUTO's Rust engine runs in the app too, in-process: the same engine, library and pages as on
 the desktop. It comes from `loudauto`, which this repository uses as a git submodule.
 
+<p align="center">
+  <img src="docs/screenshot-now-playing.png" width="300" alt="Now Playing: the cover, the song, the heart, the transport, a FLAC 44.1 kHz badge and the queue">
+  &nbsp;
+  <img src="docs/screenshot-search.png" width="300" alt="Search: tracks with covers and hearts as you type">
+</p>
+
 It's for your own phone. You build it on your own Mac with Xcode and install it yourself; there's
 no App Store version.
 
