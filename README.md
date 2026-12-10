@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="128" alt="LOUDAUTO's logo: a green skunk in headphones"></p>
+
 # LOUDAUTO for iPhone
 
 [LOUDAUTO](https://github.com/dannycake/loudauto), the small, fast Spotify player, on your iPhone.
